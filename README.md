@@ -1,13 +1,5 @@
 # MiniVecEdit
 
-> Editor video dan vector mini yang berjalan penuh di browser, dalam satu file HTML.
-
-*Nama kerja. Bisa diganti sewaktu-waktu (kandidat lain: VecCut, MotionVec, VidVec, MiniMotion).*
-
----
-
-## Deskripsi
-
 MiniVecEdit adalah aplikasi editor mini berbasis web yang menggabungkan **editor video** (gaya CapCut / Filmora) dengan **editor vector** (gaya Canva / Figma). Semua yang ada di proyek, baik video, foto, suara, teks, maupun bentuk vector, diperlakukan sebagai **layer** yang punya posisi, ukuran, rotasi, opasitas, serta waktu mulai dan selesai di timeline.
 
 Aplikasi ini berawal dari proyek kecil "Ganti Suara Video" (mengganti suara video atau foto dengan file suara lain), lalu dikembangkan bertahap menjadi editor yang lebih lengkap.
