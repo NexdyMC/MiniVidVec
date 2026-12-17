@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiniVidVec</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="js/tailwind.config.js"></script>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="bg-base text-text font-ui h-screen flex flex-col overflow-hidden select-none text-sm">
+
+<!-- ============ HEADER ============ -->
+<header class="h-12 shrink-0 bg-panel border-b border-line flex items-center px-3 gap-3">
+  <div class="flex items-center gap-2 font-semibold pr-2">
+    <span class="w-7 h-7 rounded-md bg-accent text-base flex items-center justify-center"><i class="fa-solid fa-clapperboard"></i></span>
+    MiniVidVec
+  </div>
+  <div class="w-px h-5 bg-line"></div>
+  <button class="ibtn" title="Undo (Ctrl+Z)"><i class="fa-solid fa-rotate-left"></i></button>
+  <button class="ibtn" title="Redo (Ctrl+Y)"><i class="fa-solid fa-rotate-right"></i></button>
+  <input id="projName" value="Project tanpa judul" class="flex-1 max-w-xs mx-auto text-center bg-transparent border border-transparent hover:border-line focus:border-accent rounded-md px-2 py-1 outline-none">
+  <span class="text-xs text-mute hidden md:inline">1280×720 · 30 fps</span>
+  <button class="bg-panel2 border border-line rounded-md px-3 py-1.5 hover:border-accent flex items-center gap-2"><i class="fa-solid fa-floppy-disk"></i> Simpan</button>
+  <button id="btnExport" class="bg-accent text-base font-semibold rounded-md px-4 py-1.5 hover:brightness-110 flex items-center gap-2"><i class="fa-solid fa-file-export"></i> Ekspor</button>
+</header>
+
+<!-- ============ MAIN ============ -->
+<main class="flex-1 min-h-0 flex">
+
+  <!-- Rail kiri -->
+  <nav class="w-14 shrink-0 bg-panel border-r border-line flex flex-col items-center py-2 gap-1">
+    <button class="rail on" data-tab="media"><i class="fa-solid fa-photo-film text-base text-white"></i>Media</button>
+    <button class="rail" data-tab="audio"><i class="fa-solid fa-music text-base text-white"></i>Audio</button>
+    <button class="rail" data-tab="teks"><i class="fa-solid fa-font text-base text-white"></i>Teks</button>
+    <button class="rail" data-tab="bentuk"><i class="fa-solid fa-shapes text-base text-white"></i>Bentuk</button>
+  </nav>
+
+  <!-- Panel kiri -->
+  <aside id="pLeft" class="w-[var(--left-w)] shrink-0 bg-panel flex flex-col overflow-hidden">
+    <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3">
+
+    <div data-pane="media" class="space-y-3">
+      <div class="font-semibold">Media</div>
+      <label class="drop">
+        <i class="fa-solid fa-film text-xl text-vid"></i>
+        <div class="mt-2 font-medium">Impor video atau foto</div>
+        <div class="text-xs text-mute">Klik atau seret file ke sini</div>
+        <input type="file" accept="video/*,image/*" multiple class="hidden">
+      </label>
+      <div class="text-xs text-mute text-center py-6 border border-line rounded-lg">Belum ada media</div>
+    </div>
+
+    <div data-pane="audio" class="space-y-3 hidden">
+      <div class="font-semibold">Audio</div>
+      <label class="drop">
+        <i class="fa-solid fa-music text-xl text-neo"></i>
+        <div class="mt-2 font-medium">Impor suara</div>
+        <div class="text-xs text-mute">MP3, MP4, atau file bersuara lain</div>
+        <input type="file" accept="audio/*,video/*" multiple class="hidden">
+      </label>
+      <div class="text-xs text-mute text-center py-6 border border-line rounded-lg">Belum ada audio</div>
+    </div>
+
+    <div data-pane="teks" class="space-y-3 hidden">
+      <div class="font-semibold">Teks</div>
+      <button class="card text-2xl font-bold">Judul</button>
+      <button class="card text-lg font-semibold">Subjudul</button>
+      <button class="card text-sm">Teks isi</button>
+      <div class="text-xs text-mute">Klik untuk menambah teks sebagai layer vector.</div>
+    </div>
+
+    <div data-pane="bentuk" class="space-y-3 hidden">
+      <div class="font-semibold">Bentuk vector</div>
+      <div class="grid grid-cols-3 gap-2">
+        <button class="shape" title="Persegi"><i class="fa-regular fa-square"></i></button>
+        <button class="shape" title="Persegi membulat"><i class="fa-solid fa-square-full rounded"></i></button>
+        <button class="shape" title="Lingkaran"><i class="fa-regular fa-circle"></i></button>
+        <button class="shape" title="Segitiga"><i class="fa-solid fa-play -rotate-90"></i></button>
+        <button class="shape" title="Bintang"><i class="fa-regular fa-star"></i></button>
+        <button class="shape" title="Polygon"><i class="fa-solid fa-draw-polygon"></i></button>
+        <button class="shape" title="Garis"><i class="fa-solid fa-minus"></i></button>
+        <button class="shape" title="Panah"><i class="fa-solid fa-arrow-right"></i></button>
+      </div>
+      <div class="text-xs text-mute">Pen tool (kurva bebas) menyusul di tahap berikutnya.</div>
+    </div>
+    </div>
+  </aside>
+  <div class="gutter gutter-v" data-resize="left" title="Seret untuk mengubah ukuran, klik ganda untuk sembunyikan/tampilkan"></div>
+
+  <!-- Tengah: canvas -->
+  <section class="flex-1 min-w-0 flex flex-col bg-base">
+    <!-- toolbar alat -->
+    <div class="h-10 shrink-0 flex items-center gap-1 px-3 border-b border-line bg-panel">
+      <button class="ibtn on" data-tool="pilih" title="Pilih (V)"><i class="fa-solid fa-arrow-pointer"></i></button>
+      <button class="ibtn" data-tool="tangan" title="Geser kanvas (H)"><i class="fa-solid fa-hand"></i></button>
+      <button class="ibtn" data-tool="potong" title="Potong (S)"><i class="fa-solid fa-scissors"></i></button>
+      <div class="w-px h-5 bg-line mx-1"></div>
+      <button class="ibtn" title="Ratakan"><i class="fa-solid fa-align-center"></i></button>
+      <button class="ibtn" title="Satukan ke depan"><i class="fa-solid fa-arrow-up-wide-short"></i></button>
+      <div class="flex-1"></div>
+      <span class="text-xs text-mute">Zoom</span>
+      <button class="ibtn" title="Perkecil"><i class="fa-solid fa-magnifying-glass-minus"></i></button>
+      <span class="text-xs w-10 text-center">Fit</span>
+      <button class="ibtn" title="Perbesar"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
+    </div>
+
+    <!-- stage -->
+    <div class="flex-1 min-h-0 relative flex items-center justify-center p-4">
+      <canvas id="cv" width="1280" height="720" class="max-w-full max-h-full bg-black rounded-md shadow-lg"></canvas>
+      <div id="stageEmpty" class="absolute inset-0 flex flex-col items-center justify-center gap-2 text-mute pointer-events-none">
+        <i class="fa-solid fa-film text-4xl"></i>
+        <div>Impor media untuk mulai</div>
+      </div>
+    </div>
+
+    <!-- transport -->
+    <div class="h-11 shrink-0 flex items-center px-4 border-t border-line bg-panel">
+      <div class="flex-1 font-mono text-xs"><span id="tNow">00:00.0</span> <span class="text-mute">/ <span id="tTotal">00:00.0</span></span></div>
+      <div class="flex items-center gap-4">
+        <button class="text-mute hover:text-text" title="Ke awal"><i class="fa-solid fa-backward-step"></i></button>
+        <button class="w-8 h-8 rounded-full bg-text text-base flex items-center justify-center hover:brightness-110" title="Play (Spasi)"><i class="fa-solid fa-play"></i></button>
+        <button class="text-mute hover:text-text" title="Ke akhir"><i class="fa-solid fa-forward-step"></i></button>
+      </div>
+      <div class="flex-1 flex justify-end items-center gap-3">
+        <select class="sel w-24">
+          <option>16:9</option><option>9:16</option><option>1:1</option><option>4:3</option>
+        </select>
+        <button class="text-mute hover:text-text" title="Layar penuh"><i class="fa-solid fa-expand"></i></button>
+      </div>
+    </div>
+  </section>
+
+  <div class="gutter gutter-v" data-resize="right" title="Seret untuk mengubah ukuran, klik ganda untuk sembunyikan/tampilkan"></div>
+
+  <!-- Kanan: layer vector + properti -->
+  <aside id="pRight" class="w-[var(--right-w)] shrink-0 bg-panel flex flex-col min-h-0 overflow-hidden">
+
+    <!-- Properti -->
+    <div class="h-9 shrink-0 flex items-center gap-2 px-3 border-b border-line font-semibold"><i class="fa-solid fa-sliders text-accent"></i> Properti</div>
+    <div class="flex-1 min-h-0 overflow-y-auto">
+
+      <button class="acc-head open"><span>Transform</span><i class="fa-solid fa-chevron-down chev text-xs text-mute"></i></button>
+      <div class="acc-body">
+        <div class="grid grid-cols-2 gap-2">
+          <label class="fld">X<input type="number" value="0" class="num"></label>
+          <label class="fld">Y<input type="number" value="0" class="num"></label>
+          <label class="fld">Lebar<input type="number" value="320" class="num"></label>
+          <label class="fld">Tinggi<input type="number" value="180" class="num"></label>
+          <label class="fld">Rotasi (°)<input type="number" value="0" class="num"></label>
+          <label class="fld">Opasitas (%)<input type="number" value="100" class="num"></label>
+        </div>
+      </div>
+
+      <button class="acc-head open"><span>Tampilan</span><i class="fa-solid fa-chevron-down chev text-xs text-mute"></i></button>
+      <div class="acc-body">
+        <div class="grid grid-cols-2 gap-2">
+          <label class="fld">Warna isi<input type="color" value="#ff6fb1" class="clr"></label>
+          <label class="fld">Garis tepi<input type="color" value="#ffffff" class="clr"></label>
+          <label class="fld">Tebal garis<input type="number" value="0" class="num"></label>
+          <label class="fld">Sudut membulat<input type="number" value="0" class="num"></label>
+        </div>
+      </div>
+
+      <button class="acc-head"><span>Teks</span><i class="fa-solid fa-chevron-down chev text-xs text-mute"></i></button>
+      <div class="acc-body hidden">
+        <div class="space-y-2">
+          <label class="fld">Isi teks<input type="text" value="Judul" class="num !text-left"></label>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="fld">Font<select class="sel !w-full"><option>Inter</option><option>Serif</option><option>Mono</option></select></label>
+            <label class="fld">Ukuran<input type="number" value="48" class="num"></label>
+          </div>
+        </div>
+      </div>
+
+      <button class="acc-head"><span>Waktu</span><i class="fa-solid fa-chevron-down chev text-xs text-mute"></i></button>
+      <div class="acc-body hidden">
+        <div class="grid grid-cols-2 gap-2">
+          <label class="fld">Mulai (detik)<input type="number" value="0" class="num"></label>
+          <label class="fld">Durasi (detik)<input type="number" value="5" class="num"></label>
+          <label class="fld">Fade in (detik)<input type="number" value="0" class="num"></label>
+          <label class="fld">Fade out (detik)<input type="number" value="0" class="num"></label>
+        </div>
+      </div>
+
+      <button class="acc-head"><span>Suara klip</span><i class="fa-solid fa-chevron-down chev text-xs text-mute"></i></button>
+      <div class="acc-body hidden">
+        <div class="space-y-2">
+          <label class="fld">Volume (100%)<input type="range" min="0" max="200" value="100" class="w-full accent-accent"></label>
+          <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="accent-accent"> Hapus suara asli</label>
+          <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="accent-accent"> Ulangi (loop) sampai akhir</label>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+</main>
+
+<!-- ============ TIMELINE ============ -->
+<div class="gutter gutter-h" data-resize="timeline" title="Seret untuk mengubah ukuran, klik ganda untuk sembunyikan/tampilkan"></div>
+<section id="pTimeline" class="h-[var(--tl-h)] shrink-0 bg-panel flex flex-col overflow-hidden">
+  <div class="h-9 shrink-0 flex items-center gap-1 px-3 border-b border-line">
+    <button class="ibtn" title="Potong di playhead (S)"><i class="fa-solid fa-scissors"></i></button>
+    <button class="ibtn" title="Duplikat"><i class="fa-regular fa-clone"></i></button>
+    <button class="ibtn hover:!text-danger" title="Hapus (Del)"><i class="fa-solid fa-trash"></i></button>
+    <div class="w-px h-5 bg-line mx-1"></div>
+    <button id="btnMagnet" class="ibtn on" title="Magnet"><i class="fa-solid fa-magnet"></i></button>
+    <div class="flex-1"></div>
+    <i class="fa-solid fa-magnifying-glass-minus text-mute"></i>
+    <input type="range" min="10" max="120" value="50" class="w-32 accent-accent mx-2">
+    <i class="fa-solid fa-magnifying-glass-plus text-mute"></i>
+  </div>
+
+  <div id="tlBody" class="flex-1 min-h-0 overflow-auto relative">
+    <div class="relative min-w-[1500px]">
+
+      <!-- ruler -->
+      <div class="flex sticky top-0 z-30 bg-panel">
+        <div class="sticky left-0 z-40 w-32 shrink-0 h-6 bg-panel border-r border-b border-line"></div>
+        <div class="relative flex-1 h-6 border-b border-line text-[10px] text-mute">
+          <span class="tick" style="left:0">00:00</span><span class="tick" style="left:100px">00:02</span>
+          <span class="tick" style="left:200px">00:04</span><span class="tick" style="left:300px">00:06</span>
+          <span class="tick" style="left:400px">00:08</span><span class="tick" style="left:500px">00:10</span>
+          <span class="tick" style="left:600px">00:12</span><span class="tick" style="left:700px">00:14</span>
+          <span class="tick" style="left:800px">00:16</span><span class="tick" style="left:900px">00:18</span>
+          <span class="tick" style="left:1000px">00:20</span>
+        </div>
+      </div>
+
+      <!-- track: vector / teks 1 -->
+      <div class="flex">
+        <div class="tlbl"><i class="fa-solid fa-shapes text-vec"></i><span class="flex-1">Vector 1</span>
+          <button class="tg" data-a="fa-eye" data-b="fa-eye-slash"><i class="fa-solid fa-eye"></i></button>
+          <button class="tg" data-a="fa-lock-open" data-b="fa-lock"><i class="fa-solid fa-lock-open"></i></button></div>
+        <div class="trk">
+          <div class="clip border-vec bg-vec/25" style="left:60px;width:220px" data-mock><i class="fa-solid fa-font mr-1 text-vec"></i>Judul</div>
+          <div class="clip border-vec bg-vec/25" style="left:300px;width:140px" data-mock><i class="fa-regular fa-circle mr-1 text-vec"></i>Lingkaran 1</div>
+        </div>
+      </div>
+
+      <!-- track: vector / teks 2 -->
+      <div class="flex">
+        <div class="tlbl"><i class="fa-solid fa-shapes text-vec"></i><span class="flex-1">Vector 2</span>
+          <button class="tg" data-a="fa-eye" data-b="fa-eye-slash"><i class="fa-solid fa-eye"></i></button>
+          <button class="tg" data-a="fa-lock-open" data-b="fa-lock"><i class="fa-solid fa-lock-open"></i></button></div>
+        <div class="trk">
+          <div class="clip border-vec bg-vec/25" style="left:120px;width:260px" data-mock><i class="fa-regular fa-square mr-1 text-vec"></i>Persegi 1</div>
+        </div>
+      </div>
+
+      <!-- track: video -->
+      <div class="flex">
+        <div class="tlbl"><i class="fa-solid fa-film text-vid"></i><span class="flex-1">Video</span>
+          <button class="tg" data-a="fa-eye" data-b="fa-eye-slash"><i class="fa-solid fa-eye"></i></button>
+          <button class="tg" data-a="fa-lock-open" data-b="fa-lock"><i class="fa-solid fa-lock-open"></i></button></div>
+        <div class="trk">
+          <div class="clip border-vid bg-vid/25" style="left:0;width:380px" data-mock><i class="fa-solid fa-film mr-1 text-vid"></i>klip-1.mp4</div>
+          <div class="clip border-vid bg-vid/25" style="left:384px;width:260px" data-mock><i class="fa-regular fa-image mr-1 text-vid"></i>foto-1.jpg</div>
+        </div>
+      </div>
+
+      <!-- track: suara 1 -->
+      <div class="flex">
+        <div class="tlbl"><i class="fa-solid fa-volume-high text-orig"></i><span class="flex-1">Suara 1</span>
+          <button class="tg" data-a="fa-volume-high" data-b="fa-volume-xmark"><i class="fa-solid fa-volume-high"></i></button></div>
+        <div class="trk">
+          <div class="clip border-orig bg-orig/25" style="left:0;width:380px" data-mock><i class="fa-solid fa-wave-square mr-1 text-orig"></i>Suara asli</div>
+        </div>
+      </div>
+
+      <!-- track: suara 2 -->
+      <div class="flex">
+        <div class="tlbl"><i class="fa-solid fa-music text-neo"></i><span class="flex-1">Suara 2</span>
+          <button class="tg" data-a="fa-volume-high" data-b="fa-volume-xmark"><i class="fa-solid fa-volume-high"></i></button></div>
+        <div class="trk">
+          <div class="clip border-neo bg-neo/25" style="left:40px;width:520px" data-mock><i class="fa-solid fa-music mr-1 text-neo"></i>suara-baru.mp3</div>
+        </div>
+      </div>
+
+      <!-- playhead (contoh) -->
+      <div class="absolute top-0 bottom-0 w-px bg-accent z-30 pointer-events-none" style="left:calc(8rem + 150px)">
+        <div class="w-3 h-3 -ml-1.5 bg-accent rounded-sm"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style type="text/tailwindcss">
+  @layer base {
+    :root { --left-w: 240px; --right-w: 288px; --tl-h: 288px; }
+    /* Scrollbar: Chrome, Edge, Safari */
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-corner { background: transparent; }
+    ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+    ::-webkit-scrollbar-thumb {
+      background-color: theme('colors.line'); border-radius: 9999px;
+      border: 2px solid transparent; background-clip: padding-box;
+    }
+    ::-webkit-scrollbar-thumb:hover { background-color: theme('colors.mute'); }
+    ::-webkit-scrollbar-thumb:active { background-color: theme('colors.accent'); }
+    /* Scrollbar: Firefox */
+    @supports not selector(::-webkit-scrollbar) {
+      * { scrollbar-width: thin; scrollbar-color: theme('colors.line') transparent; }
+    }
+  }
+  @layer components {
+    .gutter { position: relative; flex-shrink: 0; z-index: 20; }
+    .gutter::before { content: ''; position: absolute; background: theme('colors.line'); transition: background-color .15s; }
+    .gutter::after { content: ''; position: absolute; }
+    .gutter-v { width: 6px; cursor: col-resize; }
+    .gutter-v::before { top: 0; bottom: 0; left: 50%; width: 1px; transform: translateX(-50%); }
+    .gutter-v::after { top: 0; bottom: 0; left: -3px; right: -3px; }
+    .gutter-h { height: 6px; cursor: row-resize; }
+    .gutter-h::before { left: 0; right: 0; top: 50%; height: 1px; transform: translateY(-50%); }
+    .gutter-h::after { left: 0; right: 0; top: -3px; bottom: -3px; }
+    .gutter:hover::before, .gutter.dragging::before, .gutter.collapsed::before { background: theme('colors.accent'); }
+    .gutter-v:hover::before, .gutter-v.dragging::before { width: 3px; }
+    .gutter-h:hover::before, .gutter-h.dragging::before { height: 3px; }
+    .ibtn { @apply w-8 h-8 shrink-0 rounded-md flex items-center justify-center text-mute hover:text-text hover:bg-panel2; }
+    .ibtn.on { @apply bg-panel2 text-accent; }
+    .rail { @apply w-12 py-2 rounded-lg flex flex-col items-center gap-1 text-[10px] text-mute hover:text-text; }
+    .rail.on { @apply bg-panel2 text-accent; }
+    .drop { @apply block border border-dashed border-line rounded-lg p-4 text-center cursor-pointer hover:border-accent; }
+    .card { @apply w-full bg-panel2 border border-line rounded-lg py-3 hover:border-accent; }
+    .shape { @apply h-14 rounded-lg bg-panel2 border border-line text-lg text-mute hover:text-vec hover:border-vec flex items-center justify-center; }
+    .num { @apply w-full bg-panel2 border border-line rounded-md px-2 py-1 outline-none focus:border-accent text-right text-xs text-text; }
+    .sel { @apply w-full bg-panel2 border border-line rounded-md px-2 py-1.5 outline-none focus:border-accent text-xs text-text; }
+    .clr { @apply w-full h-7 bg-panel2 border border-line rounded-md p-0.5 cursor-pointer; }
+    .fld { @apply flex flex-col gap-1 text-[11px] text-mute; }
+    .acc-head { @apply w-full flex items-center justify-between px-3 py-2 font-semibold border-b border-line hover:bg-panel2; }
+    .acc-head.open .chev { @apply rotate-180; }
+    .acc-body { @apply p-3 border-b border-line; }
+    .tg { @apply text-mute hover:text-text text-xs w-5 text-center; }
+    .tlbl { @apply sticky left-0 z-20 w-32 shrink-0 h-12 bg-panel border-r border-b border-line flex items-center gap-2 px-3 text-mute text-xs; }
+    .trk { @apply relative flex-1 h-12 border-b border-line; }
+    .clip { @apply absolute top-1.5 bottom-1.5 rounded-md border px-2 text-[11px] leading-7 whitespace-nowrap overflow-hidden cursor-grab; }
+    .tick { @apply absolute top-0 h-full border-l border-line pl-1 pt-1; }
+  }
+</style>
+
+<script src="js/ui.js"></script>
+<script src="js/resize.js"></script>
+</body>
+</html>
